@@ -1,0 +1,6 @@
+{
+  "name": "webmcp-toolkit",
+  "version": "0.1.0",
+  "description": "AI-agent testing orchestrator: WebMCP + Playwright + visual + a11y + perf + security in one pass",
+  "author": { "name": "Adaptation AI", "email": "willie@adaptation.io" }
+}
