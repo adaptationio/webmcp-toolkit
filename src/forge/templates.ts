@@ -12,6 +12,11 @@ export interface ToolContract {
   };
 }
 
+/** Escape a string for safe interpolation inside a JS single-quoted string literal. */
+function escapeJS(str: string): string {
+  return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+}
+
 export function formTemplate(form: FormInteraction, pageUrl: string): ToolContract {
   const properties: Record<string, { type: string; description?: string }> = {};
   const required: string[] = [];
@@ -24,21 +29,22 @@ export function formTemplate(form: FormInteraction, pageUrl: string): ToolContra
     if (field.required) required.push(field.name);
   }
 
-  const fieldSetters = form.fields.map(f =>
-    `  document.querySelector('[name="${f.name}"]').value = args.${f.name};`
-  ).join('\n');
+  const fieldSetters = form.fields.map(f => {
+    const selector = f.ref ? `[data-ref="${escapeJS(f.ref)}"]` : `[name="${escapeJS(f.name)}"]`;
+    return `  document.querySelector('${selector}').value = args.${escapeJS(f.name)};`;
+  }).join('\n');
 
   const submitLine = form.submitButton?.ref
-    ? `  document.querySelector('[data-ref="${form.submitButton.ref}"]')?.click();`
+    ? `  document.querySelector('[data-ref="${escapeJS(form.submitButton.ref)}"]')?.click();`
     : `  // No submit button ref available`;
 
-  const code = `navigator.modelContext.registerTool('${form.name}', {
-  description: '${form.description}',
+  const code = `navigator.modelContext.registerTool('${escapeJS(form.name)}', {
+  description: '${escapeJS(form.description)}',
   inputSchema: ${JSON.stringify({ type: 'object', properties, required }, null, 2)},
   handler: async (args) => {
 ${fieldSetters}
 ${submitLine}
-    return { success: true, page: '${pageUrl}' };
+    return { success: true, page: '${escapeJS(pageUrl)}' };
   }
 });`;
 
@@ -46,12 +52,12 @@ ${submitLine}
 }
 
 export function buttonTemplate(button: ButtonInteraction, pageUrl: string): ToolContract {
-  const code = `navigator.modelContext.registerTool('click_${button.name}', {
-  description: 'Click: ${button.text}',
+  const code = `navigator.modelContext.registerTool('click_${escapeJS(button.name)}', {
+  description: 'Click: ${escapeJS(button.text)}',
   inputSchema: { type: 'object', properties: {}, required: [] },
   handler: async () => {
-    document.querySelector('[data-ref="${button.ref ?? ''}"]')?.click();
-    return { success: true, page: '${pageUrl}' };
+    document.querySelector('[data-ref="${escapeJS(button.ref ?? '')}"]')?.click();
+    return { success: true, page: '${escapeJS(pageUrl)}' };
   }
 });`;
 
@@ -64,13 +70,13 @@ export function buttonTemplate(button: ButtonInteraction, pageUrl: string): Tool
 }
 
 export function selectTemplate(select: SelectInteraction, pageUrl: string): ToolContract {
-  const code = `navigator.modelContext.registerTool('select_${select.name}', {
-  description: 'Select: ${select.label ?? select.name}',
+  const code = `navigator.modelContext.registerTool('select_${escapeJS(select.name)}', {
+  description: 'Select: ${escapeJS(select.label ?? select.name)}',
   inputSchema: { type: 'object', properties: { value: { type: 'string', description: 'Value to select' } }, required: ['value'] },
   handler: async (args) => {
-    const el = document.querySelector('[data-ref="${select.ref ?? ''}"]');
+    const el = document.querySelector('[data-ref="${escapeJS(select.ref ?? '')}"]');
     if (el) el.value = args.value;
-    return { success: true, page: '${pageUrl}' };
+    return { success: true, page: '${escapeJS(pageUrl)}' };
   }
 });`;
 

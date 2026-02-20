@@ -3,7 +3,7 @@ import { parseSnapshot } from './parser.js';
 
 export interface ScoutOptions {
   url: string;
-  depth?: number;
+  // Multi-page crawling (depth) is planned for Phase 2.
   viewport?: { width: number; height: number };
   screenshots?: boolean;
   timeout?: number;

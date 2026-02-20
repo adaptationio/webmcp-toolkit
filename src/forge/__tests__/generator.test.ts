@@ -33,6 +33,17 @@ describe('generateContracts', () => {
     expect(contracts[0].code).toContain('registerTool');
   });
 
+  it('generates a contract for a select', () => {
+    const map: InteractionMap = { ...baseMap, pages: [{
+      url: 'https://example.com', title: 'Page',
+      interactions: [{ type: 'select', name: 'country', description: 'Country', label: 'Country', options: ['AU', 'US'], ref: 'e8' }],
+      navigation: [],
+    }] };
+    const contracts = generateContracts(map);
+    expect(contracts).toHaveLength(1);
+    expect(contracts[0].toolName).toBe('select_country');
+  });
+
   it('returns empty for map with no interactions', () => {
     expect(generateContracts(baseMap)).toHaveLength(0);
   });

@@ -12,6 +12,14 @@ export function registerScout(program: import('commander').Command): void {
     .option('--screenshots', 'capture full-page screenshots', false)
     .option('--timeout <ms>', 'navigation timeout in milliseconds', '30000')
     .action(async (url: string, opts: { output: string; screenshots: boolean; timeout: string }) => {
+      try {
+        new URL(url);
+      } catch {
+        console.error(chalk.red(`Invalid URL: ${url} — include the protocol (e.g., https://)`));
+        process.exitCode = 1;
+        return;
+      }
+
       const outputPath = path.resolve(process.cwd(), opts.output);
       const timeout = parseInt(opts.timeout, 10);
 
