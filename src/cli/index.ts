@@ -8,6 +8,7 @@ import { registerInit } from './commands/init.js';
 import { registerDoctor } from './commands/doctor.js';
 import { registerScout } from './commands/scout.js';
 import { registerForge } from './commands/forge.js';
+import { testCommand } from './commands/test.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, '../../package.json'), 'utf-8'));
@@ -23,5 +24,6 @@ registerInit(program);
 registerDoctor(program);
 registerScout(program);
 registerForge(program);
+program.addCommand(testCommand);
 
 program.parse();
