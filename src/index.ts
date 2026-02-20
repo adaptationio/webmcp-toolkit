@@ -1,3 +1,2 @@
 // webmcp-toolkit - AI-agent testing orchestrator
-// Entry point placeholder
-export {};
+export * from './types/index.js';
