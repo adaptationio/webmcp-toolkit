@@ -27,25 +27,37 @@ export async function runTests(options: RunOptions): Promise<TestReport> {
   const results: PluginResult[] = [];
 
   try {
-    // Separate known from unknown plugins
+    // Instantiate plugins, separate known from unknown
     const activePlugins: TestPlugin[] = [];
+    const consolePlugins: ConsolePlugin[] = [];
     for (const name of options.plugins) {
       const factory = pluginRegistry[name];
       if (factory) {
-        activePlugins.push(factory());
+        const plugin = factory();
+        activePlugins.push(plugin);
+        if (plugin instanceof ConsolePlugin) {
+          consolePlugins.push(plugin);
+        }
       } else {
         results.push({ plugin: name, status: 'skip', duration: 0, findings: [] });
       }
     }
 
-    // Navigate to the target URL
+    // Attach console listeners BEFORE navigation
+    const consoleStartTime = Date.now();
+    for (const plugin of consolePlugins) {
+      plugin.setup(page);
+    }
+
+    // Navigate
     await page.goto(options.url, {
       waitUntil: 'networkidle',
       timeout: options.timeout ?? 30000,
     });
 
-    // Run all plugins after page load
+    // Run post-navigation plugins (NOT console — those are already listening)
     for (const plugin of activePlugins) {
+      if (plugin instanceof ConsolePlugin) continue;
       try {
         const result = await plugin.run(page, { url: options.url, config: options.config ?? {} });
         results.push(result);
@@ -54,14 +66,16 @@ export async function runTests(options: RunOptions): Promise<TestReport> {
           plugin: plugin.name,
           status: 'fail',
           duration: 0,
-          findings: [{
-            severity: 'error',
-            message: `Plugin error: ${(err as Error).message}`,
-            selector: '',
-            rule: 'plugin-error',
-          }],
+          findings: [{ severity: 'error', message: `Plugin error: ${(err as Error).message}`, selector: '', rule: 'plugin-error' }],
         });
       }
+    }
+
+    // Collect console results (listeners captured errors during navigation + page load)
+    for (const plugin of consolePlugins) {
+      const result = plugin.collect(page);
+      result.duration = Date.now() - consoleStartTime;
+      results.push(result);
     }
   } finally {
     await browser.close();

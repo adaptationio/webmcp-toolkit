@@ -41,6 +41,12 @@ export interface PluginContext {
 
 export function mergeReports(results: PluginResult[], url: string, duration: number): TestReport {
   const totalFindings = results.reduce((sum, r) => sum + r.findings.length, 0);
+
+  // If all results are skipped, overall is skip
+  if (results.length > 0 && results.every(r => r.status === 'skip')) {
+    return { url, overall: 'skip', plugins: results, totalFindings, duration, timestamp: new Date().toISOString() };
+  }
+
   let overall: PluginStatus = 'pass';
   for (const r of results) {
     if (r.status === 'fail') { overall = 'fail'; break; }

@@ -35,4 +35,12 @@ describe('TestReport types', () => {
     const report = mergeReports(results, 'https://example.com', 100);
     expect(report.overall).toBe('pass');
   });
+
+  it('overall status is skip when all plugins skip', () => {
+    const results: PluginResult[] = [
+      { plugin: 'nonexistent', status: 'skip', duration: 0, findings: [] },
+    ];
+    const report = mergeReports(results, 'https://example.com', 0);
+    expect(report.overall).toBe('skip');
+  });
 });

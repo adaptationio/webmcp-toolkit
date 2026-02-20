@@ -3,14 +3,16 @@ import type { TestPlugin, PluginResult, PluginContext, Finding } from '../types.
 
 export class ConsolePlugin implements TestPlugin {
   name = 'console';
+  private findings: Finding[] = [];
+  private onConsole: ((msg: any) => void) | null = null;
+  private onPageError: ((err: Error) => void) | null = null;
 
-  async run(page: Page, _context: PluginContext): Promise<PluginResult> {
-    const startTime = Date.now();
-    const findings: Finding[] = [];
-
-    const onConsole = (msg: any) => {
+  /** Attach listeners to a page. Call before navigation. */
+  setup(page: Page): void {
+    this.findings = [];
+    this.onConsole = (msg: any) => {
       if (msg.type() === 'error') {
-        findings.push({
+        this.findings.push({
           severity: 'error',
           message: msg.text(),
           selector: '',
@@ -18,24 +20,36 @@ export class ConsolePlugin implements TestPlugin {
         });
       }
     };
-
-    const onPageError = (err: Error) => {
-      findings.push({
+    this.onPageError = (err: Error) => {
+      this.findings.push({
         severity: 'error',
         message: err.message,
         selector: '',
         rule: 'no-uncaught-exceptions',
       });
     };
+    page.on('console', this.onConsole);
+    page.on('pageerror', this.onPageError);
+  }
 
-    page.on('console', onConsole);
-    page.on('pageerror', onPageError);
+  /** Collect findings and remove listeners. Call after navigation + page load. */
+  collect(page: Page): PluginResult {
+    if (this.onConsole) page.off('console', this.onConsole);
+    if (this.onPageError) page.off('pageerror', this.onPageError);
+    this.onConsole = null;
+    this.onPageError = null;
 
-    // The plugin attaches listeners. The orchestrator calls page.goto() and actions.
-    // Listeners are cleaned up after a tick to allow sync error capture in tests.
+    const status = this.findings.length > 0 ? 'fail' : 'pass';
+    return { plugin: this.name, status, duration: 0, findings: [...this.findings] };
+  }
+
+  /** Standard TestPlugin interface — attaches, waits one tick, collects. For unit tests. */
+  async run(page: Page, _context: PluginContext): Promise<PluginResult> {
+    const startTime = Date.now();
+    this.setup(page);
     await Promise.resolve();
-
-    const status = findings.length > 0 ? 'fail' : 'pass';
-    return { plugin: this.name, status, duration: Date.now() - startTime, findings };
+    const result = this.collect(page);
+    result.duration = Date.now() - startTime;
+    return result;
   }
 }

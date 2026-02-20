@@ -33,5 +33,6 @@ describe('runTests orchestrator', () => {
     });
     expect(report.plugins).toHaveLength(1);
     expect(report.plugins[0].status).toBe('skip');
+    expect(report.overall).toBe('skip');
   }, 30000);
 });

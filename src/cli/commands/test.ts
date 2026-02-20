@@ -19,6 +19,13 @@ export const testCommand = new Command('test')
       return;
     }
 
+    const timeout = parseInt(opts.timeout, 10);
+    if (isNaN(timeout) || timeout <= 0) {
+      console.error(chalk.red(`Invalid timeout: ${opts.timeout} — must be a positive number`));
+      process.exitCode = 1;
+      return;
+    }
+
     console.log(chalk.blue(`Testing ${url}...`));
     const plugins = opts.plugins.split(',').map((p: string) => p.trim());
 
@@ -26,7 +33,7 @@ export const testCommand = new Command('test')
       const report = await runTests({
         url,
         plugins,
-        timeout: parseInt(opts.timeout, 10),
+        timeout,
       });
 
       const format = opts.json ? 'json' : 'text';
